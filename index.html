@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<style>body{margin:0}img{max-width:100%}</style>
+<title>FlashSat-1 Onboard Processing Status</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one-slide status board. Header band, three result tiles, a dated deliverable track, then requests. */
+:root{
+  --bg:#f3f5f8; --panel:#ffffff; --ink:#18212d; --muted:#5b6676; --line:#dde3ea; --track:#e9eef4;
+  --accent:#1f4f8a; --band:#13294a; --band-ink:#eef3fa;
+  --done:#2e8b5e; --active:#c9821b; --plan:#3f73b5; --team:#8256c4;
+  --done-bg:#e3f3ea; --active-bg:#fbefdc; --plan-bg:#e4edf8; --team-bg:#efe8fa;
+  --display:"Space Grotesk","IBM Plex Sans",system-ui,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f141b; --panel:#161d27; --ink:#e6ebf1; --muted:#97a3b3; --line:#283240; --track:#1d2632;
+  --accent:#7fb0ea; --band:#0b1a2f; --band-ink:#e6edf7;
+  --done:#4cc08a; --active:#e8a443; --plan:#6f9fe0; --team:#a98be6;
+  --done-bg:#16301f; --active-bg:#33270f; --plan-bg:#172840; --team-bg:#271e3a;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f141b; --panel:#161d27; --ink:#e6ebf1; --muted:#97a3b3; --line:#283240; --track:#1d2632;
+  --accent:#7fb0ea; --band:#0b1a2f; --band-ink:#e6edf7;
+  --done:#4cc08a; --active:#e8a443; --plan:#6f9fe0; --team:#a98be6;
+  --done-bg:#16301f; --active-bg:#33270f; --plan-bg:#172840; --team-bg:#271e3a;
+  color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;padding-block:0 40px}
+.band{background:var(--band);color:var(--band-ink);margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 26px);padding-bottom:22px}
+.inner{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.band .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+.band h1{font-family:var(--display);font-size:clamp(24px,4vw,34px);line-height:1.15;margin:4px 0 6px;text-wrap:balance}
+.band p{margin:0;opacity:.85;max-width:72ch}
+main{display:grid;gap:22px;padding-top:22px}
+h2{font-family:var(--display);font-size:19px;margin:0 0 12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:4px;border-top:4px solid var(--c)}
+.tile b{font-family:var(--display);font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.tile span{color:var(--muted);font-size:13.5px}
+section.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin-bottom:12px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-1px}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:680px;font-size:14px}
+th{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;font-weight:500;padding:0 10px 8px}
+td{padding:10px;border-top:1px solid var(--line);vertical-align:middle}
+td.when{font-family:var(--mono);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+td .det{display:block;color:var(--muted);font-size:12.5px}
+.chip{font-family:var(--mono);font-size:11.5px;padding:3px 9px;border-radius:99px;background:var(--cb);color:var(--c);white-space:nowrap;border:1px solid color-mix(in srgb,var(--c) 35%,transparent)}
+.track{position:relative;height:16px;background:var(--track);border-radius:5px;min-width:180px}
+.bar{position:absolute;top:3px;bottom:3px;border-radius:4px;background:var(--c);min-width:8px}
+.today{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.55}
+.needs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.needs li{border:1px solid var(--line);border-left:4px solid var(--team);border-radius:8px;padding:10px 12px;font-size:14px}
+.needs li span{display:block;color:var(--muted);font-size:12.5px}
+.foot{color:var(--muted);font-size:12.5px;font-family:var(--mono)}
+</style>
+</head><body>
+
+<div class="band"><div class="inner">
+  <div class="eyebrow">FlashSat-1 · Payload · Onboard VPCA processing</div>
+  <h1>Onboard processing status</h1>
+  <p id="byline"></p>
+</div></div>
+
+<main class="inner">
+  <div class="tiles" id="tiles"></div>
+
+  <section class="card">
+    <h2>Deliverables and timeline</h2>
+    <div class="legend" id="legend"></div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Deliverable</th><th>Date</th><th>Status</th><th id="trackhead">Nov → Jan</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </section>
+
+  <section class="card">
+    <h2>To move faster, I need</h2>
+    <ul class="needs" id="needs"></ul>
+  </section>
+
+  <p class="foot" id="foot"></p>
+</main>
+
+<script>
+// ---- Edit this data to update the shared status -----------------------------------------
+const AS_OF = "2026-12-02";
+const AUTHOR = "Abdulrahman Hussein";
+const RANGE = ["2026-11-16", "2027-01-31"];
+const STATUS = {
+  done:   {label:"Done", c:"--done", b:"--done-bg"},
+  active: {label:"In progress", c:"--active", b:"--active-bg"},
+  plan:   {label:"Scheduled", c:"--plan", b:"--plan-bg"},
+  team:   {label:"Needs team input", c:"--team", b:"--team-bg"},
+};
+const TILES = [
+  ["Prototype tested", "Runs end to end on real NASA orbital data over Lake Erie and on a real Pika L file; 45 automated tests", "--done"],
+  ["98.8 %", "data reduction on a real Pika L scan, in under 4 s; MO-3 asks ≥30 %, FSC-3 ≥50 %", "--done"],
+  ["Report v1", "Feasibility Report v1 drafted; happy to walk the team through it", "--active"],
+];
+const ROWS = [
+  {name:"Kickoff meeting", det:"Scope and questions from the team", s:"2026-11-18", e:"2026-11-18", st:"done"},
+  {name:"Onboard VPCA processing prototype", det:"End-to-end, tested; matches KSU-VPCA reference results", s:"2026-11-21", e:"2026-11-21", st:"done"},
+  {name:"Calibration reference data", det:"Integrated and verified against published values", s:"2026-11-21", e:"2026-11-21", st:"done"},
+  {name:"Atmosphere sensitivity test", det:"14 Lake Erie dates: constituents identified without onboard correction", s:"2026-11-21", e:"2026-11-21", st:"done"},
+  {name:"Test on real orbital hyperspectral data", det:"NASA EMIT, Lake Erie: full pipeline, cloud and water masks", s:"2026-11-21", e:"2026-11-21", st:"done"},
+  {name:"Test on a real Pika L camera file", det:"Camera format read unmodified; 432 MB → 5 MB", s:"2026-11-21", e:"2026-11-21", st:"done"},
+  {name:"Feasibility Report v1", det:"Compute, power, data budget, evidence, recommendations; drafted, to review together", s:"2026-11-22", e:"2026-12-05", st:"active"},
+  {name:"Test on Pika L engineering-model images", det:"Real camera data through the pipeline", s:"2026-12-01", e:"2026-12-12", st:"team"},
+  {name:"Raspberry Pi hardware-in-the-loop test", det:"Run time, power and temperature on Pi hardware", s:"2026-12-05", e:"2026-12-15", st:"plan"},
+  {name:"Flight-software integration package", det:"Interface note, configuration, hand-off", s:"2026-12-13", e:"2026-12-19", st:"plan"},
+  {name:"Feasibility Report v2 + review slides", det:"Measured results for the Flight Selection Review", s:"2027-01-02", e:"2027-01-08", st:"plan"},
+  {name:"Flight Selection Review support", det:"Payload-processing material as needed", s:"2027-01-11", e:"2027-01-31", st:"plan"},
+];
+const NEEDS = [
+  ["Indoor Pika L images", "With .hdr files, dark frames and the radiometric calibration file"],
+  ["Payload computer setup", "CM5 RAM, OS image and the power-cap settings"],
+  ["Flight-software repo or interface doc", "So the module drops in without rework"],
+  ["Flight camera details", "Exact Ximea/imec part number and its calibration files"],
+  ["Review date", "Confirmed Flight Selection Review date and slide format"],
+];
+// -----------------------------------------------------------------------------------------
+const d = s => new Date(s + "T00:00:00");
+const t0 = d(RANGE[0]), t1 = d(RANGE[1]), span = t1 - t0, day = 864e5;
+const pct = s => Math.max(0, Math.min(100, (d(s) - t0) / span * 100));
+const v = n => `var(${n})`;
+const fmt = s => d(s).toLocaleDateString("en-US", {month:"short", day:"numeric"});
+
+document.getElementById("byline").textContent = `Prepared by ${AUTHOR} · updated ${fmt(AS_OF)}, 2026`;
+document.getElementById("tiles").innerHTML = TILES.map(([b,s,c]) => `<div class="tile" style="--c:${v(c)}"><b>${b}</b><span>${s}</span></div>`).join("");
+document.getElementById("legend").innerHTML = Object.values(STATUS).map(x => `<span><i style="--c:${v(x.c)}"></i>${x.label}</span>`).join("");
+document.getElementById("rows").innerHTML = ROWS.map(r => {
+  const st = STATUS[r.st], left = pct(r.s), w = Math.max(pct(r.e) - left + 100 * day / span, 1);
+  return `<tr><td>${r.name}<span class="det">${r.det}</span></td>
+    <td class="when">${r.s === r.e ? fmt(r.s) : fmt(r.s) + "–" + fmt(r.e)}</td>
+    <td><span class="chip" style="--c:${v(st.c)};--cb:${v(st.b)}">${st.label}</span></td>
+    <td><div class="track"><div class="bar" style="--c:${v(st.c)};left:${left}%;width:${w}%"></div><div class="today" style="left:${pct(AS_OF)}%"></div></div></td></tr>`;
+}).join("");
+document.getElementById("needs").innerHTML = NEEDS.map(([a,b]) => `<li>${a}<span>${b}</span></li>`).join("");
+document.getElementById("foot").textContent = "Status chips: green done · amber in progress · blue scheduled · violet needs team input. The thin line marks today.";
+</script>
+</body></html>
